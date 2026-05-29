@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   StyleSheet,
   View,
@@ -6,59 +6,64 @@ import {
   ScrollView,
   TouchableOpacity,
   Image,
-  useColorScheme,
   SafeAreaView,
   StatusBar,
   Dimensions,
   Platform
 } from 'react-native';
+import { useAppTheme } from '../context/ThemeContext';
+import { AnimatedProgressBar, DifficultyBadge, AchievementPopup } from './ui/GamificationUI';
 
 const { width } = Dimensions.get('window');
 
-const HomeScreen = () => {
-  const colorScheme = useColorScheme();
-  const isDark = colorScheme === 'dark';
-
-  const theme = {
-    background: isDark ? '#0D0F14' : '#F8FAFC',
-    surface: isDark ? '#13151C' : '#FFFFFF',
-    surfaceSecondary: isDark ? '#1C1E26' : '#F1F5F9',
-    border: isDark ? '#1E222D' : '#E2E8F0',
-    textPrimary: isDark ? '#FFFFFF' : '#0F172A',
-    textSecondary: isDark ? '#8A91A6' : '#64748B',
-    accent: isDark ? '#45C4B0' : '#0D9488',
-    accentSubtle: isDark ? 'rgba(69, 196, 176, 0.1)' : 'rgba(13, 148, 136, 0.1)',
-    danger: isDark ? '#F87171' : '#EF4444',
-    warning: isDark ? '#FBBF24' : '#F59E0B',
-  };
-
+const HomeScreen = ({ onNavigate }) => {
+  const { theme, toggleTheme } = useAppTheme();
   const styles = createStyles(theme);
+  
+  const [showPopup, setShowPopup] = useState(false);
 
   const mockUser = {
     name: 'Alex Developer',
     level: 12,
-    xp: 2450,
-    nextXp: 3000,
-    streak: 7,
+    xp: 4200,
+    nextXp: 5000,
+    streak: 14,
+  };
+
+  const handleTestPopup = () => {
+    setShowPopup(true);
+    setTimeout(() => setShowPopup(false), 3500);
   };
 
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar barStyle={isDark ? "light-content" : "dark-content"} backgroundColor={theme.background} />
+      <StatusBar barStyle={theme.isDark ? "light-content" : "dark-content"} backgroundColor={theme.background} />
       
+      <AchievementPopup 
+        visible={showPopup} 
+        title="Fast Learner" 
+        icon="⚡" 
+      />
+
       {/* Header */}
       <View style={styles.header}>
-        <View>
+        <View style={styles.headerLeft}>
           <Text style={styles.greetingText}>Good morning,</Text>
           <Text style={styles.nameText}>{mockUser.name.split(' ')[0]}</Text>
         </View>
-        <TouchableOpacity style={styles.avatarContainer}>
-          <Image
-            source={{ uri: 'https://api.dicebear.com/7.x/avataaars/png?seed=Alex' }}
-            style={styles.avatar}
-          />
-          <View style={styles.notificationDot} />
-        </TouchableOpacity>
+        
+        <View style={styles.headerRight}>
+          <TouchableOpacity onPress={toggleTheme} style={styles.iconButton}>
+            <Text style={styles.iconText}>{theme.isDark ? '☀️' : '🌙'}</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.avatarContainer} onPress={() => onNavigate('profile')}>
+            <Image
+              source={{ uri: 'https://api.dicebear.com/7.x/avataaars/png?seed=Alex' }}
+              style={styles.avatar}
+            />
+            <View style={styles.notificationDot} />
+          </TouchableOpacity>
+        </View>
       </View>
 
       <ScrollView 
@@ -66,18 +71,50 @@ const HomeScreen = () => {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
+        {/* Animated XP Progress */}
+        <View style={styles.xpProgressContainer}>
+          <View style={styles.xpProgressHeader}>
+            <Text style={styles.levelText}>Level {mockUser.level}</Text>
+            <Text style={styles.xpText}>{mockUser.xp} / {mockUser.nextXp} XP</Text>
+          </View>
+          <AnimatedProgressBar progress={mockUser.xp} total={mockUser.nextXp} height={10} />
+        </View>
+
+        {/* Daily Missions */}
+        <Text style={styles.sectionTitle}>Today's Missions</Text>
+        <View style={styles.card}>
+          {[
+            { id: 1, title: 'Complete 2 Challenges', reward: 50, done: true },
+            { id: 2, title: 'Earn 100 XP', reward: 100, done: false },
+            { id: 3, title: 'Maintain Streak', reward: 50, done: true },
+          ].map((mission, idx) => (
+            <View key={mission.id} style={[styles.missionRow, idx === 2 && { borderBottomWidth: 0, paddingBottom: 0, marginBottom: 0 }]}>
+              <View style={styles.missionLeft}>
+                <View style={[styles.checkbox, mission.done && styles.checkboxDone]}>
+                  {mission.done && <Text style={styles.checkmark}>✓</Text>}
+                </View>
+                <Text style={[styles.missionTitle, mission.done && styles.missionTitleDone]}>
+                  {mission.title}
+                </Text>
+              </View>
+              <Text style={styles.missionReward}>+{mission.reward} XP</Text>
+            </View>
+          ))}
+          <TouchableOpacity style={styles.collectButton} onPress={handleTestPopup}>
+            <Text style={styles.collectButtonText}>Claim Reward (+250 XP)</Text>
+          </TouchableOpacity>
+        </View>
+
         {/* Stats Row: Level/XP & Streak */}
         <View style={styles.statsRow}>
-          {/* Level Progress Card */}
-          <View style={[styles.card, styles.statsCard, { flex: 2, marginRight: 12 }]}>
-            <View style={styles.cardHeaderRow}>
-              <Text style={styles.cardTitle}>Level {mockUser.level}</Text>
-              <Text style={styles.xpText}>{mockUser.xp} / {mockUser.nextXp} XP</Text>
+          {/* Continue Learning Mini */}
+          <TouchableOpacity style={[styles.card, styles.statsCard, { flex: 2, marginRight: 12, borderColor: theme.accent }]} activeOpacity={0.8}>
+            <Text style={styles.cardTitle}>Data Structures</Text>
+            <Text style={styles.activeCardSubtitle}>Binary Search Trees</Text>
+            <View style={{ marginTop: 12 }}>
+               <AnimatedProgressBar progress={65} total={100} height={6} />
             </View>
-            <View style={styles.progressBarBg}>
-              <View style={[styles.progressBarFill, { width: `${(mockUser.xp / mockUser.nextXp) * 100}%` }]} />
-            </View>
-          </View>
+          </TouchableOpacity>
 
           {/* Daily Streak Card */}
           <View style={[styles.card, styles.statsCard, { flex: 1, alignItems: 'center' }]}>
@@ -86,51 +123,6 @@ const HomeScreen = () => {
             <Text style={styles.streakLabel}>Days</Text>
           </View>
         </View>
-
-        {/* Continue Learning */}
-        <Text style={styles.sectionTitle}>Continue Learning</Text>
-        <TouchableOpacity style={[styles.card, styles.activeCard]} activeOpacity={0.8}>
-          <View style={styles.activeCardContent}>
-            <View style={styles.iconContainer}>
-              <Text style={styles.iconText}>🌳</Text>
-            </View>
-            <View style={styles.activeCardInfo}>
-              <Text style={styles.activeCardSubtitle}>Data Structures</Text>
-              <Text style={styles.activeCardTitle}>Binary Search Trees</Text>
-              <Text style={styles.progressText}>65% Completed</Text>
-            </View>
-            <TouchableOpacity style={styles.playButton}>
-              <View style={styles.playIcon} />
-            </TouchableOpacity>
-          </View>
-        </TouchableOpacity>
-
-        {/* Career Tracks */}
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Career Tracks</Text>
-          <TouchableOpacity>
-            <Text style={styles.seeAllText}>See All</Text>
-          </TouchableOpacity>
-        </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.horizontalScroll}>
-          {[
-            { title: 'Frontend Eng', progress: 80, icon: '⚛️', color: theme.accent },
-            { title: 'Backend Eng', progress: 30, icon: '⚙️', color: theme.warning },
-          ].map((track, idx) => (
-            <TouchableOpacity key={idx} style={[styles.card, styles.trackCard]} activeOpacity={0.8}>
-              <View style={[styles.trackIconBg, { backgroundColor: track.color + '20' }]}>
-                <Text style={styles.trackIcon}>{track.icon}</Text>
-              </View>
-              <Text style={styles.trackTitle}>{track.title}</Text>
-              <View style={styles.trackProgressContainer}>
-                <View style={styles.trackProgressBarBg}>
-                  <View style={[styles.trackProgressBarFill, { width: `${track.progress}%`, backgroundColor: track.color }]} />
-                </View>
-                <Text style={styles.trackProgressText}>{track.progress}%</Text>
-              </View>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
 
         {/* Featured Challenges */}
         <View style={styles.sectionHeader}>
@@ -142,16 +134,16 @@ const HomeScreen = () => {
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.horizontalScroll}>
           {[
             { title: 'Two Sum', difficulty: 'Easy', points: 10, time: '15m' },
-            { title: 'Reverse Linked List', difficulty: 'Medium', points: 30, time: '25m' },
+            { title: 'Reverse Linked List', difficulty: 'Medium', points: 50, time: '25m' },
+            { title: 'Merge K Sorted Lists', difficulty: 'Hard', points: 100, time: '45m' },
+            { title: 'Alien Dictionary', difficulty: 'Elite', points: 250, time: '60m' },
           ].map((challenge, idx) => (
             <TouchableOpacity key={idx} style={[styles.card, styles.challengeCard]} activeOpacity={0.8}>
               <View style={styles.challengeHeader}>
-                <View style={[styles.difficultyBadge, { backgroundColor: challenge.difficulty === 'Easy' ? theme.accentSubtle : theme.warning + '20' }]}>
-                  <Text style={[styles.difficultyText, { color: challenge.difficulty === 'Easy' ? theme.accent : theme.warning }]}>
-                    {challenge.difficulty}
-                  </Text>
+                <DifficultyBadge difficulty={challenge.difficulty} />
+                <View style={styles.xpBadge}>
+                  <Text style={styles.xpBadgeText}>+{challenge.points} XP</Text>
                 </View>
-                <Text style={styles.pointsText}>+{challenge.points} XP</Text>
               </View>
               <Text style={styles.challengeTitle}>{challenge.title}</Text>
               <View style={styles.challengeFooter}>
@@ -163,29 +155,6 @@ const HomeScreen = () => {
             </TouchableOpacity>
           ))}
         </ScrollView>
-
-        {/* Two Column Section: Leaderboard & Achievements */}
-        <View style={styles.twoColumnGrid}>
-          {/* Leaderboard Preview */}
-          <TouchableOpacity style={[styles.card, styles.gridCard]} activeOpacity={0.8}>
-            <View style={styles.gridCardIconContainer}>
-              <Text style={styles.gridCardIcon}>🏆</Text>
-            </View>
-            <Text style={styles.gridCardTitle}>Global Rank</Text>
-            <Text style={styles.gridCardValue}>#42</Text>
-            <Text style={styles.gridCardSubtext}>Top 1% this week</Text>
-          </TouchableOpacity>
-
-          {/* Achievement Section */}
-          <TouchableOpacity style={[styles.card, styles.gridCard]} activeOpacity={0.8}>
-             <View style={styles.gridCardIconContainer}>
-              <Text style={styles.gridCardIcon}>🏅</Text>
-            </View>
-            <Text style={styles.gridCardTitle}>Achievements</Text>
-            <Text style={styles.gridCardValue}>14/50</Text>
-            <Text style={styles.gridCardSubtext}>Latest: Fast Learner</Text>
-          </TouchableOpacity>
-        </View>
         
         <View style={styles.bottomPadding} />
       </ScrollView>
@@ -193,21 +162,24 @@ const HomeScreen = () => {
       {/* Mock Bottom Navigation */}
       <View style={styles.bottomNav}>
         {[
-          { icon: '🏠', label: 'Home', active: true },
-          { icon: '📚', label: 'Learn', active: false },
-          { icon: '⚔️', label: 'Compete', active: false },
-          { icon: '👤', label: 'Profile', active: false },
-        ].map((item, idx) => (
-          <TouchableOpacity key={idx} style={styles.navItem}>
-            <Text style={[styles.navIcon, item.active && { opacity: 1, transform: [{scale: 1.1}] }]}>
-              {item.icon}
-            </Text>
-            <Text style={[styles.navLabel, item.active && { color: theme.accent }]}>
-              {item.label}
-            </Text>
-            {item.active && <View style={styles.activeDot} />}
-          </TouchableOpacity>
-        ))}
+          { icon: '🏠', label: 'Home', id: 'home' },
+          { icon: '📚', label: 'Learn', id: 'learn' },
+          { icon: '⚔️', label: 'Compete', id: 'compete' },
+          { icon: '👤', label: 'Profile', id: 'profile' },
+        ].map((item, idx) => {
+          const isActive = item.id === 'home';
+          return (
+            <TouchableOpacity key={idx} style={styles.navItem} onPress={() => onNavigate(item.id)}>
+              <Text style={[styles.navIcon, isActive && { opacity: 1, transform: [{scale: 1.1}] }]}>
+                {item.icon}
+              </Text>
+              <Text style={[styles.navLabel, isActive && { color: theme.accent }]}>
+                {item.label}
+              </Text>
+              {isActive && <View style={styles.activeDot} />}
+            </TouchableOpacity>
+          );
+        })}
       </View>
     </SafeAreaView>
   );
@@ -226,6 +198,14 @@ const createStyles = (theme) => StyleSheet.create({
     paddingTop: 16,
     paddingBottom: 8,
   },
+  headerLeft: {
+    flex: 1,
+  },
+  headerRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
   greetingText: {
     fontSize: 14,
     color: theme.textSecondary,
@@ -237,13 +217,24 @@ const createStyles = (theme) => StyleSheet.create({
     color: theme.textPrimary,
     letterSpacing: -0.5,
   },
+  iconButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: theme.surfaceSecondary,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  iconText: {
+    fontSize: 18,
+  },
   avatarContainer: {
     position: 'relative',
   },
   avatar: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     backgroundColor: theme.surfaceSecondary,
     borderWidth: 1,
     borderColor: theme.border,
@@ -252,9 +243,9 @@ const createStyles = (theme) => StyleSheet.create({
     position: 'absolute',
     top: 0,
     right: 0,
-    width: 12,
-    height: 12,
-    borderRadius: 6,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
     backgroundColor: theme.danger,
     borderWidth: 2,
     borderColor: theme.background,
@@ -266,6 +257,25 @@ const createStyles = (theme) => StyleSheet.create({
     paddingHorizontal: 24,
     paddingTop: 16,
   },
+  xpProgressContainer: {
+    marginBottom: 24,
+  },
+  xpProgressHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-end',
+    marginBottom: 8,
+  },
+  levelText: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: theme.textPrimary,
+  },
+  xpText: {
+    fontSize: 14,
+    color: theme.accent,
+    fontWeight: '600',
+  },
   card: {
     backgroundColor: theme.surface,
     borderRadius: 20,
@@ -273,11 +283,64 @@ const createStyles = (theme) => StyleSheet.create({
     borderColor: theme.border,
     padding: 20,
     marginBottom: 24,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.05,
-    shadowRadius: 12,
-    elevation: 2,
+  },
+  missionRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingBottom: 16,
+    marginBottom: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.surfaceSecondary,
+  },
+  missionLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  checkbox: {
+    width: 24,
+    height: 24,
+    borderRadius: 8,
+    borderWidth: 2,
+    borderColor: theme.border,
+    marginRight: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  checkboxDone: {
+    backgroundColor: theme.accent,
+    borderColor: theme.accent,
+  },
+  checkmark: {
+    color: '#FFF',
+    fontSize: 14,
+    fontWeight: '900',
+  },
+  missionTitle: {
+    fontSize: 15,
+    color: theme.textPrimary,
+    fontWeight: '500',
+  },
+  missionTitleDone: {
+    color: theme.textSecondary,
+    textDecorationLine: 'line-through',
+  },
+  missionReward: {
+    fontSize: 13,
+    color: theme.accent,
+    fontWeight: '700',
+  },
+  collectButton: {
+    backgroundColor: theme.accentSubtle,
+    borderRadius: 12,
+    paddingVertical: 12,
+    alignItems: 'center',
+    marginTop: 16,
+  },
+  collectButtonText: {
+    color: theme.accent,
+    fontWeight: '700',
+    fontSize: 14,
   },
   statsRow: {
     flexDirection: 'row',
@@ -288,32 +351,15 @@ const createStyles = (theme) => StyleSheet.create({
     padding: 16,
     marginBottom: 24,
   },
-  cardHeaderRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 12,
-  },
   cardTitle: {
     fontSize: 15,
     fontWeight: '600',
     color: theme.textPrimary,
+    marginBottom: 4,
   },
-  xpText: {
+  activeCardSubtitle: {
     fontSize: 13,
     color: theme.textSecondary,
-    fontWeight: '500',
-  },
-  progressBarBg: {
-    height: 8,
-    backgroundColor: theme.surfaceSecondary,
-    borderRadius: 4,
-    overflow: 'hidden',
-  },
-  progressBarFill: {
-    height: '100%',
-    backgroundColor: theme.accent,
-    borderRadius: 4,
   },
   streakIcon: {
     fontSize: 24,
@@ -348,123 +394,12 @@ const createStyles = (theme) => StyleSheet.create({
     fontWeight: '600',
     marginBottom: 16,
   },
-  activeCard: {
-    borderColor: theme.accent,
-    backgroundColor: theme.surface,
-    borderWidth: 1,
-    padding: 16,
-  },
-  activeCardContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  iconContainer: {
-    width: 48,
-    height: 48,
-    borderRadius: 12,
-    backgroundColor: theme.accentSubtle,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 16,
-  },
-  iconText: {
-    fontSize: 24,
-  },
-  activeCardInfo: {
-    flex: 1,
-  },
-  activeCardSubtitle: {
-    fontSize: 12,
-    color: theme.textSecondary,
-    marginBottom: 4,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-    fontWeight: '600',
-  },
-  activeCardTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: theme.textPrimary,
-    marginBottom: 6,
-  },
-  progressText: {
-    fontSize: 13,
-    color: theme.accent,
-    fontWeight: '500',
-  },
-  playButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: theme.accent,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginLeft: 12,
-  },
-  playIcon: {
-    width: 0,
-    height: 0,
-    backgroundColor: 'transparent',
-    borderStyle: 'solid',
-    borderLeftWidth: 12,
-    borderRightWidth: 0,
-    borderBottomWidth: 8,
-    borderTopWidth: 8,
-    borderLeftColor: '#FFF',
-    borderRightColor: 'transparent',
-    borderBottomColor: 'transparent',
-    borderTopColor: 'transparent',
-    marginLeft: 4,
-  },
   horizontalScroll: {
     paddingRight: 24,
     paddingBottom: 8,
   },
-  trackCard: {
-    width: width * 0.45,
-    marginRight: 16,
-    padding: 16,
-  },
-  trackIconBg: {
-    width: 40,
-    height: 40,
-    borderRadius: 10,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  trackIcon: {
-    fontSize: 20,
-  },
-  trackTitle: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: theme.textPrimary,
-    marginBottom: 12,
-  },
-  trackProgressContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  trackProgressBarBg: {
-    flex: 1,
-    height: 6,
-    backgroundColor: theme.surfaceSecondary,
-    borderRadius: 3,
-    marginRight: 8,
-    overflow: 'hidden',
-  },
-  trackProgressBarFill: {
-    height: '100%',
-    borderRadius: 3,
-  },
-  trackProgressText: {
-    fontSize: 12,
-    color: theme.textSecondary,
-    fontWeight: '500',
-  },
   challengeCard: {
-    width: width * 0.65,
+    width: width * 0.7,
     marginRight: 16,
     padding: 16,
   },
@@ -474,20 +409,16 @@ const createStyles = (theme) => StyleSheet.create({
     alignItems: 'center',
     marginBottom: 12,
   },
-  difficultyBadge: {
+  xpBadge: {
+    backgroundColor: theme.surfaceSecondary,
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 6,
   },
-  difficultyText: {
+  xpBadgeText: {
     fontSize: 11,
     fontWeight: '700',
-    textTransform: 'uppercase',
-  },
-  pointsText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: theme.textSecondary,
+    color: theme.accent,
   },
   challengeTitle: {
     fontSize: 16,
@@ -515,46 +446,6 @@ const createStyles = (theme) => StyleSheet.create({
     fontWeight: '600',
     color: theme.textPrimary,
   },
-  twoColumnGrid: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: 8,
-  },
-  gridCard: {
-    flex: 1,
-    marginHorizontal: 6,
-    padding: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  gridCardIconContainer: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: theme.surfaceSecondary,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  gridCardIcon: {
-    fontSize: 24,
-  },
-  gridCardTitle: {
-    fontSize: 13,
-    color: theme.textSecondary,
-    marginBottom: 4,
-  },
-  gridCardValue: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: theme.textPrimary,
-    marginBottom: 4,
-  },
-  gridCardSubtext: {
-    fontSize: 11,
-    color: theme.accent,
-    fontWeight: '500',
-  },
   bottomPadding: {
     height: 100, // Make room for bottom nav
   },
@@ -571,11 +462,6 @@ const createStyles = (theme) => StyleSheet.create({
     justifyContent: 'space-around',
     alignItems: 'center',
     paddingBottom: Platform.OS === 'ios' ? 20 : 0,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.05,
-    shadowRadius: 12,
-    elevation: 8,
   },
   navItem: {
     alignItems: 'center',
