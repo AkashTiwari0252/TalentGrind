@@ -1,13 +1,28 @@
 import React, { useState } from 'react';
+import { ThemeProvider } from '../context/ThemeContext';
 import LoginScreen from '../components/LoginScreen';
 import HomeScreen from '../components/HomeScreen';
+import ProfileScreen from '../components/ProfileScreen';
 
 export default function Home() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [activeTab, setActiveTab] = useState('home');
 
-  if (isLoggedIn) {
-    return <HomeScreen />;
-  }
+  const renderContent = () => {
+    if (!isLoggedIn) {
+      return <LoginScreen onLogin={() => setIsLoggedIn(true)} />;
+    }
+    
+    if (activeTab === 'profile') {
+      return <ProfileScreen onNavigate={setActiveTab} onLogout={() => { setIsLoggedIn(false); setActiveTab('home'); }} />;
+    }
+    
+    return <HomeScreen onNavigate={setActiveTab} />;
+  };
 
-  return <LoginScreen onLogin={() => setIsLoggedIn(true)} />;
+  return (
+    <ThemeProvider>
+      {renderContent()}
+    </ThemeProvider>
+  );
 }

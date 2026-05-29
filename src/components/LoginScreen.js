@@ -10,8 +10,12 @@ import {
   SafeAreaView,
   StatusBar
 } from 'react-native';
+import { useAppTheme } from '../context/ThemeContext';
 
 const LoginScreen = ({ onLogin }) => {
+  const { theme, toggleTheme } = useAppTheme();
+  const styles = createStyles(theme);
+  
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isEmailFocused, setIsEmailFocused] = useState(false);
@@ -19,7 +23,15 @@ const LoginScreen = ({ onLogin }) => {
 
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor="#0D0F14" />
+      <StatusBar barStyle={theme.isDark ? "light-content" : "dark-content"} backgroundColor={theme.background} />
+      
+      {/* Theme Toggle in Header for Login too */}
+      <View style={styles.topHeader}>
+        <TouchableOpacity onPress={toggleTheme} style={styles.iconButton}>
+          <Text style={styles.iconText}>{theme.isDark ? '☀️' : '🌙'}</Text>
+        </TouchableOpacity>
+      </View>
+
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.keyboardView}
@@ -40,7 +52,7 @@ const LoginScreen = ({ onLogin }) => {
                 <TextInput
                   style={styles.input}
                   placeholder="name@company.com"
-                  placeholderTextColor="#6B7280"
+                  placeholderTextColor={theme.textSecondary}
                   keyboardType="email-address"
                   autoCapitalize="none"
                   value={email}
@@ -62,7 +74,7 @@ const LoginScreen = ({ onLogin }) => {
                 <TextInput
                   style={styles.input}
                   placeholder="••••••••"
-                  placeholderTextColor="#6B7280"
+                  placeholderTextColor={theme.textSecondary}
                   secureTextEntry
                   value={password}
                   onChangeText={setPassword}
@@ -109,10 +121,25 @@ const LoginScreen = ({ onLogin }) => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0D0F14', // Very dark blue/gray for background
+    backgroundColor: theme.background,
+  },
+  topHeader: {
+    alignItems: 'flex-end',
+    padding: 16,
+  },
+  iconButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: theme.surfaceSecondary,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  iconText: {
+    fontSize: 18,
   },
   keyboardView: {
     flex: 1,
@@ -133,44 +160,39 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 12,
-    backgroundColor: '#161921',
+    backgroundColor: theme.surfaceSecondary,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 24,
     borderWidth: 1,
-    borderColor: '#232733',
-    shadowColor: '#45C4B0',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 12,
-    elevation: 4,
+    borderColor: theme.border,
   },
   logoMark: {
     width: 20,
     height: 20,
-    backgroundColor: '#45C4B0', // Soft teal accent
+    backgroundColor: theme.accent,
     borderRadius: 6,
     transform: [{ rotate: '45deg' }],
   },
   title: {
     fontSize: 28,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: theme.textPrimary,
     marginBottom: 8,
     letterSpacing: -0.5,
   },
   subtitle: {
     fontSize: 15,
-    color: '#8A91A6',
+    color: theme.textSecondary,
     textAlign: 'center',
     lineHeight: 22,
   },
   form: {
-    backgroundColor: '#13151C', // Card background
+    backgroundColor: theme.surface,
     padding: 24,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#1E222D',
+    borderColor: theme.border,
   },
   inputGroup: {
     marginBottom: 20,
@@ -178,7 +200,7 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#B4B9C9',
+    color: theme.textSecondary,
     marginBottom: 8,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
@@ -191,42 +213,36 @@ const styles = StyleSheet.create({
   },
   forgotPassword: {
     fontSize: 13,
-    color: '#45C4B0',
+    color: theme.accent,
     fontWeight: '500',
   },
   inputContainer: {
-    backgroundColor: '#0A0C10', // Darker input background
+    backgroundColor: theme.surfaceSecondary,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#232733',
+    borderColor: theme.border,
     height: 52,
     justifyContent: 'center',
   },
   inputContainerFocused: {
-    borderColor: '#45C4B0',
-    backgroundColor: '#0D1116',
+    borderColor: theme.accent,
   },
   input: {
     flex: 1,
-    color: '#FFFFFF',
+    color: theme.textPrimary,
     fontSize: 15,
     paddingHorizontal: 16,
   },
   primaryButton: {
-    backgroundColor: '#45C4B0', // Soft teal
+    backgroundColor: theme.accent,
     borderRadius: 12,
     height: 52,
     justifyContent: 'center',
     alignItems: 'center',
     marginTop: 8,
-    shadowColor: '#45C4B0',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 4,
   },
   primaryButtonText: {
-    color: '#000000', // Dark text on teal for contrast
+    color: theme.background, // Contrasting text color based on theme
     fontSize: 15,
     fontWeight: '700',
     letterSpacing: 0.2,
@@ -239,26 +255,26 @@ const styles = StyleSheet.create({
   dividerLine: {
     flex: 1,
     height: 1,
-    backgroundColor: '#232733',
+    backgroundColor: theme.border,
   },
   dividerText: {
-    color: '#6B7280',
+    color: theme.textSecondary,
     paddingHorizontal: 16,
     fontSize: 12,
     fontWeight: '600',
     letterSpacing: 1,
   },
   secondaryButton: {
-    backgroundColor: '#161921',
+    backgroundColor: theme.surfaceSecondary,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#232733',
+    borderColor: theme.border,
     height: 52,
     justifyContent: 'center',
     alignItems: 'center',
   },
   secondaryButtonText: {
-    color: '#E5E7EB',
+    color: theme.textPrimary,
     fontSize: 15,
     fontWeight: '600',
   },
@@ -268,11 +284,11 @@ const styles = StyleSheet.create({
     marginTop: 32,
   },
   footerText: {
-    color: '#8A91A6',
+    color: theme.textSecondary,
     fontSize: 14,
   },
   footerLink: {
-    color: '#45C4B0',
+    color: theme.accent,
     fontSize: 14,
     fontWeight: '600',
   },
