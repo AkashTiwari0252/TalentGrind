@@ -11,7 +11,7 @@ import {
   StatusBar
 } from 'react-native';
 
-const LoginScreen = () => {
+const LoginScreen = ({ onLogin }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isEmailFocused, setIsEmailFocused] = useState(false);
@@ -72,7 +72,11 @@ const LoginScreen = () => {
               </View>
             </View>
 
-            <TouchableOpacity style={styles.primaryButton} activeOpacity={0.8}>
+            <TouchableOpacity 
+              style={styles.primaryButton} 
+              activeOpacity={0.8}
+              onPress={onLogin}
+            >
               <Text style={styles.primaryButtonText}>Sign In</Text>
             </TouchableOpacity>
 
@@ -82,7 +86,11 @@ const LoginScreen = () => {
               <View style={styles.dividerLine} />
             </View>
 
-            <TouchableOpacity style={styles.secondaryButton} activeOpacity={0.8}>
+            <TouchableOpacity 
+              style={styles.secondaryButton} 
+              activeOpacity={0.8}
+              onPress={onLogin}
+            >
               <Text style={styles.secondaryButtonText}>Continue with GitHub</Text>
             </TouchableOpacity>
           </View>
@@ -91,7 +99,7 @@ const LoginScreen = () => {
             <Text style={styles.footerText}>
               Don't have an account?{' '}
             </Text>
-            <TouchableOpacity>
+            <TouchableOpacity onPress={onLogin}>
               <Text style={styles.footerLink}>Sign up</Text>
             </TouchableOpacity>
           </View>
